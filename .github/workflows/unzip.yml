@@ -1,1 +1,23 @@
-ok
+name: Extract Maktaba Admin ZIP
+on:
+  push:
+    paths: [ '*.zip' ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean & Extract
+        run: |
+          rm -rf assets/www
+          Z=$(ls -t *.zip | head -n 1)
+          unzip -o "$Z" -x ".github/workflows/unzip.yml"
+          rm -f "$Z"
+          git config user.name "actions-user"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Extract Maktaba Admin Flutter (v1.1.1)" || true
+          git push
