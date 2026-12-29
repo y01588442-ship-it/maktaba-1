@@ -14,7 +14,7 @@ jobs:
         run: |
           rm -rf assets/www
           Z=$(ls -t *.zip | head -n 1)
-          unzip -o "$Z" -x ".github/workflows/unzip.yml"
+          unzip -o "$Z" -x ".github/workflows/*"
           rm -f "$Z"
           git config user.name "actions-user"
           git config user.email "actions@github.com"
