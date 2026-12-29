@@ -1,0 +1,62 @@
+name: Build Maktaba Admin (Android)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'lib/**', 'assets/**', 'pubspec.yaml' ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Scaffold Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org com.maktabati.admin .
+          fi
+          cp -f google-services.json android/app/google-services.json || true
+      - name: Configure Gradle & Desugaring
+        run: |
+          python3 - << 'PY'
+          import os, re
+          rn = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+          ver_code = 188 + rn
+          ver_name = f"1.1.{rn}"
+          ps = open("pubspec.yaml", encoding="utf-8").read()
+          ps = re.sub(r"^version:.*$", f"version: {ver_name}+{ver_code}", ps, flags=re.M)
+          open("pubspec.yaml", "w", encoding="utf-8").write(ps)
+          gpath = "android/app/build.gradle.kts" if os.path.exists("android/app/build.gradle.kts") else "android/app/build.gradle"
+          if os.path.exists(gpath):
+              g = open(gpath, encoding="utf-8").read()
+              g = re.sub(r"minSdk\s*=?\s*\d+", "minSdk = 23", g)
+              g = re.sub(r"compileSdk\s*=?\s*\d+", "compileSdk = 36", g)
+              g = re.sub(r"targetSdk\s*=?\s*\d+", "targetSdk = 36", g)
+              if "desugar_jdk_libs" not in g:
+                  if gpath.endswith(".kts"):
+                      g = g.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true")
+                      g += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+                  else:
+                      g = g.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true")
+                      g += '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n'
+              open(gpath, "w", encoding="utf-8").write(g)
+          print("Configured:", ver_name, ver_code)
+          PY
+      - name: Copy Launcher Icons
+        run: |
+          if [ -d assets/launcher_icons ]; then
+            cp -rf assets/launcher_icons/* android/app/src/main/res/ || true
+          fi
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maktaba-admin-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
