@@ -17,25 +17,48 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Scaffold Android platform if missing
+      - name: Scaffold Fresh Android Platform (Unique Package)
         run: |
-          if [ ! -d android ]; then
-            flutter create --platforms=android --org com.maktabati.admin .
-          fi
+          rm -rf android
+          flutter create --platforms=android --org com.maktabati --project-name adminpanel .
           cp -f google-services.json android/app/google-services.json || true
-      - name: Configure Gradle & Desugaring
+      - name: Configure Unique App ID, Name, Gradle & Desugaring
         run: |
           python3 - << 'PY'
-          import os, re
+          import os, re, json
+          APP_ID = "com.maktabati.adminpanel"
           rn = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
-          ver_code = 188 + rn
+          ver_code = 190 + rn
           ver_name = f"1.1.{rn}"
+
           ps = open("pubspec.yaml", encoding="utf-8").read()
           ps = re.sub(r"^version:.*$", f"version: {ver_name}+{ver_code}", ps, flags=re.M)
           open("pubspec.yaml", "w", encoding="utf-8").write(ps)
+
+          # فرض package_name مطابق في google-services.json أثناء البناء
+          gs_path = "android/app/google-services.json"
+          if os.path.exists(gs_path):
+              gs = json.load(open(gs_path, encoding="utf-8"))
+              for c in gs.get("client", []):
+                  ci = c.get("client_info", {})
+                  aci = ci.get("android_client_info", {})
+                  if "package_name" in aci:
+                      aci["package_name"] = APP_ID
+              json.dump(gs, open(gs_path, "w", encoding="utf-8"), indent=2)
+
+          # فرض الاسم العربي في AndroidManifest.xml
+          mf_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(mf_path):
+              mf = open(mf_path, encoding="utf-8").read()
+              mf = re.sub(r'android:label="[^"]*"', 'android:label="مكتبة الطلبة"', mf, count=1)
+              open(mf_path, "w", encoding="utf-8").write(mf)
+
+          # ضبط Gradle + applicationId + desugaring
           gpath = "android/app/build.gradle.kts" if os.path.exists("android/app/build.gradle.kts") else "android/app/build.gradle"
           if os.path.exists(gpath):
               g = open(gpath, encoding="utf-8").read()
+              g = re.sub(r'applicationId\s*=\s*"[^"]+"', f'applicationId = "{APP_ID}"', g)
+              g = re.sub(r'applicationId\s+"[^"]+"', f'applicationId "{APP_ID}"', g)
               g = re.sub(r"minSdk\s*=?\s*\d+", "minSdk = 23", g)
               g = re.sub(r"compileSdk\s*=?\s*\d+", "compileSdk = 36", g)
               g = re.sub(r"targetSdk\s*=?\s*\d+", "targetSdk = 36", g)
@@ -47,7 +70,7 @@ jobs:
                       g = g.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true")
                       g += '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n'
               open(gpath, "w", encoding="utf-8").write(g)
-          print("Configured:", ver_name, ver_code)
+          print("Configured:", APP_ID, ver_name, ver_code)
           PY
       - name: Copy Launcher Icons
         run: |
