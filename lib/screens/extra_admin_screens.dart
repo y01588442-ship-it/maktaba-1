@@ -56,8 +56,10 @@ class _StudentsAdminScreenState extends State<StudentsAdminScreen> {
     return AnimatedBuilder(
       animation: widget.store,
       builder: (_, __) {
-        final all = widget.store.students;
-        final banned = all.where((s) => s['banned'] == true).toList();
+        final rawAll = widget.store.students;
+        final deleted = rawAll.where((s) => s['deleted'] == true).toList();
+        final all = rawAll.where((s) => s['deleted'] != true).toList();
+        final banned = all.where((s) => s['banned'] == true || s['suspended'] == true).toList();
         final deviceCount = <String, int>{};
         for (final s in all) {
           final dev = (s['deviceId'] ?? s['deviceHash'] ?? '').toString().trim();
@@ -69,7 +71,7 @@ class _StudentsAdminScreenState extends State<StudentsAdminScreen> {
         }).toList();
 
         return DefaultTabController(
-          length: 3,
+          length: 4,
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: Scaffold(
@@ -91,10 +93,13 @@ class _StudentsAdminScreenState extends State<StudentsAdminScreen> {
                   labelColor: AdminColors.champagne,
                   unselectedLabelColor: AdminColors.muted,
                   labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
                   tabs: [
                     Tab(text: 'الكل (${all.length})'),
                     Tab(text: 'المحظورون (${banned.length})'),
                     Tab(text: 'المشبوهون (${suspicious.length})'),
+                    Tab(text: 'الحسابات المحذوفة (${deleted.length})'),
                   ],
                 ),
               ),
@@ -123,6 +128,7 @@ class _StudentsAdminScreenState extends State<StudentsAdminScreen> {
                         _buildList(_filter(all), 'لا توجد حسابات طلاب مطابقة.'),
                         _buildList(_filter(banned), 'لا توجد حسابات محظورة حالياً.'),
                         _buildList(_filter(suspicious), 'لا توجد حسابات مشبوهة (أجهزة مكرّرة).'),
+                        _buildList(_filter(deleted), 'لا توجد حسابات محذوفة حالياً.'),
                       ],
                     ),
                   ),
@@ -204,12 +210,47 @@ class _StudentsAdminScreenState extends State<StudentsAdminScreen> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
+                  if (s['deleted'] != true)
+                    _actionBtn(
+                      isBanned ? 'فك الحظر' : 'حظر / إيقاف',
+                      isBanned ? Icons.lock_open_rounded : Icons.block_rounded,
+                      isBanned ? AdminColors.emeraldGlow : AdminColors.danger,
+                      () async {
+                        await widget.store.setStudentBanned(id, !isBanned, reason: isBanned ? '' : 'تم إيقاف الحساب من الإدارة');
+                      },
+                    ),
                   _actionBtn(
-                    isBanned ? 'فك الحظر' : 'حظر',
-                    isBanned ? Icons.lock_open_rounded : Icons.block_rounded,
-                    isBanned ? AdminColors.emeraldGlow : AdminColors.danger,
+                    s['deleted'] == true ? 'استعادة الحساب' : 'حذف الحساب',
+                    s['deleted'] == true ? Icons.restore_from_trash_rounded : Icons.delete_forever_rounded,
+                    s['deleted'] == true ? AdminColors.emeraldGlow : AdminColors.danger,
                     () async {
-                      await widget.store.setStudentBanned(id, !isBanned, reason: isBanned ? '' : 'مخالفة شروط الاستخدام');
+                      if (s['deleted'] == true) {
+                        await widget.store.setStudentDeleted(id, false);
+                        return;
+                      }
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: AlertDialog(
+                            backgroundColor: AdminColors.glass,
+                            title: const Text('تأكيد حذف الحساب', style: TextStyle(color: AdminColors.champagne, fontWeight: FontWeight.w900, fontSize: 15)),
+                            content: Text('سينتقل حساب «$name» إلى قسم الحسابات المحذوفة ولن يتمكن الطالب من الدخول مجدداً.',
+                                style: const TextStyle(color: AdminColors.ink, fontSize: 12.5)),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء', style: TextStyle(color: AdminColors.muted))),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: AdminColors.danger, foregroundColor: Colors.white),
+                                onPressed: () => Navigator.pop(ctx, true),
+                                child: const Text('حذف الآن'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                      if (ok == true) {
+                        await widget.store.setStudentDeleted(id, true);
+                      }
                     },
                   ),
                   _actionBtn(

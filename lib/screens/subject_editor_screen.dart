@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../models/admin_theme.dart';
@@ -25,6 +26,7 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
   List<Map<String, dynamic>> qa = [];
   List<Map<String, dynamic>> questions = [];
   List<Map<String, dynamic>> trueFalse = [];
+  late final TextEditingController _pdfUrlCtrl = TextEditingController(text: (widget.subject['pdfUrl'] ?? '').toString());
 
   String get _subjectId => widget.subject['id'].toString();
 
@@ -32,6 +34,12 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _pdfUrlCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -45,6 +53,9 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
       qa = asList(data['qa']);
       questions = asList(data['questions']);
       trueFalse = asList(data['trueFalse']);
+      if (_pdfUrlCtrl.text.trim().isEmpty && (data['pdfUrl'] ?? '').toString().trim().isNotEmpty) {
+        _pdfUrlCtrl.text = data['pdfUrl'].toString().trim();
+      }
       _loading = false;
     });
   }
@@ -57,7 +68,13 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
       'qa': qa,
       'questions': questions,
       'trueFalse': trueFalse,
+      'pdfUrl': _pdfUrlCtrl.text.trim(),
     });
+    try {
+      await FirebaseFirestore.instance.collection('subjects').doc(_subjectId).set({
+        'pdfUrl': _pdfUrlCtrl.text.trim(),
+      }, SetOptions(merge: true));
+    } catch (_) {}
     if (!mounted) return;
     setState(() => _saving = false);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -167,13 +184,36 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
           ),
           body: _loading
               ? const Center(child: CircularProgressIndicator(color: AdminColors.gold))
-              : TabBarView(
+              : Column(
+                  children: [
+                    Container(
+                      color: AdminColors.glass,
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                      child: TextField(
+                        controller: _pdfUrlCtrl,
+                        style: const TextStyle(color: AdminColors.ink, fontSize: 12),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.picture_as_pdf_rounded, color: AdminColors.danger, size: 19),
+                          labelText: 'رابط ملف PDF المادة (يظهر مجاناً بجانب المادة في مكتبتي)',
+                          labelStyle: const TextStyle(color: AdminColors.muted, fontSize: 11),
+                          filled: true,
+                          fillColor: AdminColors.bg,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AdminColors.border)),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: TabBarView(
                   children: [
                     _summaryListEditor(summaries, 'إضافة ملخص جديد', 'ملخص شامل'),
                     _summaryListEditor(scientificSummary, 'إضافة ملخص علمي جديد', 'ملخص علمي'),
                     _qaEditor(),
                     _mcqEditor(),
                     _tfEditor(),
+                      ],
+                    ),
+                    ),
                   ],
                 ),
         ),

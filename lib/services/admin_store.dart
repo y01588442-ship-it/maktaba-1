@@ -445,6 +445,45 @@ class AdminStore extends ChangeNotifier {
   }
 
   // === إدارة حسابات الطلاب (حظر / فك حظر / تصفير جهاز / حذف) ===
+  Future<bool> setStudentDeleted(String docId, bool deleted, {String reason = 'تم حذف الحساب من الإدارة'}) async {
+    final fs = _db;
+    if (fs == null) return false;
+    try {
+      await fs.collection('student_profiles').doc(docId).update({
+        'deleted': deleted,
+        'banned': deleted ? true : false,
+        'suspended': deleted ? true : false,
+        'banReason': deleted ? reason.trim() : '',
+        if (deleted) 'deletedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (deleted) {
+        final sIdx = students.indexWhere((e) => e['id'] == docId);
+        final snapData = sIdx != -1 ? Map<String, dynamic>.from(students[sIdx]) : <String, dynamic>{'id': docId};
+        await fs.collection('deleted_accounts').doc(docId).set({
+          ...snapData,
+          'deleted': true,
+          'deletedAt': FieldValue.serverTimestamp(),
+          'reason': reason.trim(),
+        }, SetOptions(merge: true));
+      } else {
+        await fs.collection('deleted_accounts').doc(docId).delete().catchError((_) {});
+      }
+      final idx = students.indexWhere((e) => e['id'] == docId);
+      if (idx != -1) {
+        students[idx]['deleted'] = deleted;
+        students[idx]['banned'] = deleted ? true : false;
+        students[idx]['suspended'] = deleted ? true : false;
+        students[idx]['banReason'] = deleted ? reason.trim() : '';
+      }
+      await logAudit(deleted ? 'حذف حساب طالب' : 'استعادة حساب طالب', docId);
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> setStudentBanned(String docId, bool banned, {String reason = ''}) async {
     final fs = _db;
     if (fs == null) return false;
