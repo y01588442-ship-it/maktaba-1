@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../models/admin_theme.dart';
 import '../services/admin_store.dart';
+import '../services/pdf_upload_helper.dart';
 
 /// 1) واجهة رفع وإدارة العلامات الامتحانية: لكل فرع ← 4 سنوات ← تبويبا (نظري + عملي)
 class GradesAdminScreen extends StatefulWidget {
@@ -110,7 +111,21 @@ class _GradesAdminScreenState extends State<GradesAdminScreen> {
                   const SizedBox(height: 8),
                   TextField(controller: scoreCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: AdminColors.ink), decoration: const InputDecoration(labelText: 'العلامة (مثال: 85)', labelStyle: TextStyle(color: AdminColors.muted))),
                   const SizedBox(height: 8),
-                  TextField(controller: pdfCtrl, style: const TextStyle(color: AdminColors.ink), decoration: const InputDecoration(labelText: 'رابط ملف PDF للعلامات (اختياري)', labelStyle: TextStyle(color: AdminColors.muted))),
+                  Row(
+                    children: [
+                      Expanded(child: TextField(controller: pdfCtrl, style: const TextStyle(color: AdminColors.ink), decoration: const InputDecoration(labelText: 'رابط ملف PDF للعلامات (اختياري)', labelStyle: TextStyle(color: AdminColors.muted)))),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: AdminColors.emeraldGlow, foregroundColor: AdminColors.bgDeep, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+                        icon: const Icon(Icons.upload_file_rounded, size: 17),
+                        label: const Text('من الهاتف', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                        onPressed: () async {
+                          final url = await PdfUploadHelper.pickAndUpload(ctx, folder: 'grades');
+                          if (url != null) setM(() => pdfCtrl.text = url);
+                        },
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: AdminColors.gold, foregroundColor: AdminColors.bgDeep, padding: const EdgeInsets.symmetric(vertical: 12)),

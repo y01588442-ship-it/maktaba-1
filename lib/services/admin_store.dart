@@ -269,17 +269,45 @@ class AdminStore extends ChangeNotifier {
   }
 
   // === إدارة أكواد التفعيل ===
-  Future<List<String>> generateCodes(int count, {String label = 'اشتراك كامل'}) async {
+  Future<List<String>> generateCodes(
+    int count, {
+    String label = 'اشتراك كامل',
+    String faculty = '',
+    int year = 0,
+    int semester = 0,
+    List<String> subjectIds = const [],
+    List<String> subjectNames = const [],
+  }) async {
     final fs = _db;
     if (fs == null) return [];
     final rnd = Random();
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     String seg(int len) => List.generate(len, (_) => chars[rnd.nextInt(chars.length)]).join();
+    final cleanFac = (faculty == 'عام' || faculty == 'عام (كل الفروع)') ? '' : faculty.trim();
+    final scopeParts = <String>[];
+    scopeParts.add(cleanFac.isEmpty ? 'كل الفروع' : cleanFac);
+    if (year > 0) scopeParts.add('السنة $year');
+    if (semester > 0) scopeParts.add(semester == 1 ? 'الفصل الأول' : 'الفصل الثاني');
+    if (subjectNames.isNotEmpty) {
+      scopeParts.add(subjectNames.length == 1 ? subjectNames.first : '${subjectNames.length} مواد محددة');
+    } else if (subjectIds.isNotEmpty) {
+      scopeParts.add('${subjectIds.length} مواد محددة');
+    } else {
+      scopeParts.add('كل المواد');
+    }
+    final scopeLabel = scopeParts.join(' • ');
+
     final created = <String>[];
     for (int i = 0; i < count; i++) {
       final code = 'MK-${seg(4)}-${seg(4)}';
       final data = {
         'label': label,
+        'faculty': cleanFac,
+        'year': year,
+        'semester': semester,
+        'subjectIds': subjectIds,
+        'subjectNames': subjectNames,
+        'scopeLabel': scopeLabel,
         'disabled': false,
         'deviceId': null,
         'createdAt': _today(),

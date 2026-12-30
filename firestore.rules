@@ -1,22 +1,57 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // =========================================================================
-    // الوضع الموصى به بعد تفعيل Firebase Authentication (Email/Password للمشرف)
-    // استبدل YOUR_ADMIN_UID بمعرف UID لحساب المشرف من Firebase Console > Auth
-    // =========================================================================
+
     function isAdmin() {
-      return request.auth != null && request.auth.uid == "YOUR_ADMIN_UID";
+      return request.auth != null && request.auth.uid == "CYOABSTbrWbJAcipYH9YZNzJs4f2";
     }
 
-    // حالة التطبيق العامة (الميتاداتا والإعلان وبيانات المصمم)
+    // حالة التطبيق العامة والميتاداتا
     match /nursing_app/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // محتوى كل مادة منفصل
+    // المواد ومحتوى كل مادة منفصل
+    match /subjects/{subjectId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     match /subjects_data/{subjectId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // الأقسام الجديدة: النماذج الامتحانية، أسئلة السنوات السابقة، العلامات، الأطلس التشريحي، المحتوى اليومي
+    match /exam_models/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /past_papers/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /exam_grades/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /anatomy_atlas/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /daily_questions/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /clinical_cases/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /branch_tasks/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /welcome_greetings/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
@@ -27,11 +62,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // أكواد التفعيل: القراءة للتحقق، التحديث لتثبيت الجهاز عند التفعيل الأول، والحذف معطّل
+    // أكواد التفعيل
     match /activation_codes/{code} {
       allow read: if true;
-      allow create: if isAdmin();
-      allow delete: if isAdmin(); // مسموح للإدارة فقط (للتصفير الشامل)
+      allow create, delete: if isAdmin();
       allow update: if isAdmin() || (
         resource.data.disabled != true &&
         (resource.data.deviceId == null || resource.data.deviceId == request.resource.data.deviceId)
@@ -54,63 +88,60 @@ service cloud.firestore {
       allow create, update: if true;
     }
 
-    // النسخ الاحتياطية السحابية
+    // النسخ الاحتياطية السحابية وسجلات التدقيق
     match /admin_backups/{backupId} {
       allow read, write: if isAdmin();
     }
+    match /admin_audit_log/{logId} {
+      allow read, write: if isAdmin();
+    }
+    match /admin_audit_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
 
-    // ترتيب المتصدرين (العشرة الأوائل)
+    // المتصدرون وأكواد الهدايا
     match /weekly_leaderboard/{docId} {
       allow read, create, update: if true;
       allow delete: if isAdmin();
     }
-
-    // أكواد الهدايا السرية للمتصدرين الثلاثة
     match /gift_rewards/{deviceId} {
       allow read: if true;
       allow write: if isAdmin();
     }
+    match /rank_hall_of_fame/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
 
-    // حسابات الطلبة المسجلين (الاسم الثلاثي، السنة، رقم الهاتف)
-    
-    // دليل عام بدون أرقام هواتف (للبحث عن الأصدقاء وإظهار صور البروفايل والرموز والتوثيق)
+    // حسابات الطلبة والدليل العام والحسابات المحذوفة
     match /public_profiles/{deviceId} {
       allow read, create, update: if true;
       allow delete: if isAdmin();
     }
-
     match /student_profiles/{deviceId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin() || request.auth != null;
       allow create, update: if true;
       allow delete: if isAdmin();
     }
-  
+    match /deleted_accounts/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // الطلبات والمجتمعات والرسائل
     match /material_requests/{reqId} {
       allow read, create, update, delete: if true;
     }
-    match /rank_hall_of_fame/{docId} {
-      allow read, create, update, delete: if true;
-    }
-
-  
     match /account_deletion_requests/{deviceId} {
       allow read, create, update, delete: if true;
     }
-
-  
-    match /admin_audit_log/{logId} {
+    match /password_reset_requests/{reqId} {
       allow read, create, update, delete: if true;
     }
-
-  
     match /app_config/{docId} {
-      allow read, create, update, delete: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /hardest_questions/{qId} {
-      allow read, create, update, delete: if true;
-    }
-
-      match /password_reset_requests/{reqId} {
       allow read, create, update, delete: if true;
     }
     match /friend_requests/{pairId} {
@@ -134,17 +165,8 @@ service cloud.firestore {
         allow read, write: if true;
       }
     }
-    match /deleted_accounts/{docId} {
-      allow read, write: if true;
-    }
     match /social_posts/{postId} {
       allow read, write: if true;
-    }
-    match /private_chats/{chatId} {
-      allow read, write: if true;
-      match /messages/{msgId} {
-        allow read, write: if true;
-      }
     }
   }
 }

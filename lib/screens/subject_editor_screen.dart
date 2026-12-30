@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../models/admin_theme.dart';
 import '../services/admin_store.dart';
+import '../services/pdf_upload_helper.dart';
 
 /// محرّر محتوى المادة الكامل (متزامن 1-لـ-1 مع تبويبات مكتبتي الخمسة)
 /// 1) الملخصات   2) الملخص العلمي   3) أسئلة وأجوبة   4) المؤتمتة + التفسير   5) صح وخطأ + التفسير
@@ -189,18 +190,41 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
                     Container(
                       color: AdminColors.glass,
                       padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                      child: TextField(
-                        controller: _pdfUrlCtrl,
-                        style: const TextStyle(color: AdminColors.ink, fontSize: 12),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          prefixIcon: const Icon(Icons.picture_as_pdf_rounded, color: AdminColors.danger, size: 19),
-                          labelText: 'رابط ملف PDF المادة (يظهر مجاناً بجانب المادة في مكتبتي)',
-                          labelStyle: const TextStyle(color: AdminColors.muted, fontSize: 11),
-                          filled: true,
-                          fillColor: AdminColors.bg,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AdminColors.border)),
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _pdfUrlCtrl,
+                              style: const TextStyle(color: AdminColors.ink, fontSize: 12),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                prefixIcon: const Icon(Icons.picture_as_pdf_rounded, color: AdminColors.danger, size: 19),
+                                labelText: 'رابط ملف PDF المادة (مجاني للطلاب)',
+                                labelStyle: const TextStyle(color: AdminColors.muted, fontSize: 11),
+                                filled: true,
+                                fillColor: AdminColors.bg,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AdminColors.border)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AdminColors.emeraldGlow,
+                              foregroundColor: AdminColors.bgDeep,
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.upload_file_rounded, size: 18),
+                            label: const Text('من الهاتف', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            onPressed: () async {
+                              final url = await PdfUploadHelper.pickAndUpload(context, folder: 'subjects');
+                              if (url != null && mounted) {
+                                setState(() => _pdfUrlCtrl.text = url);
+                              }
+                            },
+                          ),
+                        ],
                       ),
                     ),
                     Expanded(

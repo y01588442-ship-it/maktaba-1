@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/admin_theme.dart';
 import '../../services/admin_store.dart';
 
-/// تبويب الطلبات: طلبات استعادة كلمة المرور + بلاغات الطلبة + طلبات المواد
+/// تبويب الطلبات: بلاغات الطلبة + طلبات المواد فقط (استعادة كلمة المرور تتم تلقائياً عبر البريد الإلكتروني)
 class RequestsTab extends StatelessWidget {
   final AdminStore store;
   const RequestsTab({super.key, required this.store});
@@ -10,7 +10,7 @@ class RequestsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Column(
         children: [
           Container(
@@ -29,7 +29,6 @@ class RequestsTab extends StatelessWidget {
               unselectedLabelColor: AdminColors.muted,
               labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5),
               tabs: [
-                Tab(text: 'كلمات المرور (${store.resetRequests.length})'),
                 Tab(text: 'البلاغات (${store.studentReports.length})'),
                 Tab(text: 'طلبات المواد (${store.materialRequests.length})'),
               ],
@@ -38,7 +37,6 @@ class RequestsTab extends StatelessWidget {
           Expanded(
             child: TabBarView(
               children: [
-                _buildResetRequests(context),
                 _buildSimpleList(context, 'student_reports', store.studentReports, 'لا توجد بلاغات جديدة.'),
                 _buildSimpleList(context, 'material_requests', store.materialRequests, 'لا توجد طلبات مواد حالياً.'),
               ],
