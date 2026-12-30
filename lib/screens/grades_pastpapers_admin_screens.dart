@@ -277,7 +277,7 @@ class _GradesAdminScreenState extends State<GradesAdminScreen> {
                             child: ChoiceChip(
                               selected: active,
                               selectedColor: AdminColors.gold,
-                              backgroundColor: AdminColors.card,
+                              backgroundColor: AdminColors.glass,
                               label: Text(y,
                                   style: TextStyle(
                                     color: active ? AdminColors.bgDeep : AdminColors.ink,
@@ -370,13 +370,7 @@ class _PastPapersAdminScreenState extends State<PastPapersAdminScreen> {
                     decoration: const InputDecoration(labelText: 'الكلية / الفرع', labelStyle: TextStyle(color: AdminColors.muted)),
                     items: widget.store.faculties.map((f) => DropdownMenuItem(value: f, child: Text(f, style: const TextStyle(color: AdminColors.ink, fontSize: 12)))).toList(),
                     onChanged: (v) {
-                      if (v != null) {
-                        setM(() {
-                          faculty = v;
-                          final ys = _yearsFor(v);
-                          if (!ys.contains(year)) year = ys.first;
-                        });
-                      }
+                      if (v != null) setM(() => faculty = v);
                     },
                   ),
                   const SizedBox(height: 8),

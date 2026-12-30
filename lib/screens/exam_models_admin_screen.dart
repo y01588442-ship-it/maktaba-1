@@ -75,7 +75,7 @@ class _ExamModelsAdminScreenState extends State<ExamModelsAdminScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AdminColors.card,
+      backgroundColor: AdminColors.glass,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setM) => Directionality(
@@ -244,7 +244,7 @@ class _ExamModelsAdminScreenState extends State<ExamModelsAdminScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AdminColors.card,
+      backgroundColor: AdminColors.glass,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setM) => Directionality(
@@ -444,7 +444,7 @@ class _ExamModelsAdminScreenState extends State<ExamModelsAdminScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AdminColors.card,
+      backgroundColor: AdminColors.glass,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setM) => Directionality(
@@ -612,7 +612,7 @@ class _ExamModelsAdminScreenState extends State<ExamModelsAdminScreen> {
                 children: [
                   DropdownButtonFormField<String>(
                     value: _faculty,
-                    dropdownColor: AdminColors.card,
+                    dropdownColor: AdminColors.glass,
                     decoration: InputDecoration(
                       labelText: 'الكلية / الفرع',
                       labelStyle: const TextStyle(color: AdminColors.muted, fontSize: 12),
@@ -640,7 +640,7 @@ class _ExamModelsAdminScreenState extends State<ExamModelsAdminScreen> {
                           child: ChoiceChip(
                             selected: active,
                             selectedColor: AdminColors.gold,
-                            backgroundColor: AdminColors.card,
+                            backgroundColor: AdminColors.glass,
                             label: Text('نموذج $m',
                                 style: TextStyle(
                                     color: active ? AdminColors.bg : AdminColors.ink, fontSize: 11.5, fontWeight: FontWeight.w900)),
@@ -741,7 +741,7 @@ class _ExamModelsAdminScreenState extends State<ExamModelsAdminScreen> {
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AdminColors.card,
+                                color: AdminColors.glass,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(color: AdminColors.border),
                               ),
