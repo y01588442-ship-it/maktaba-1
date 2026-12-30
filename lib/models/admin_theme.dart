@@ -20,7 +20,7 @@ class AdminColors {
 class AdminConst {
   static const String appName = 'مكتبة الطلبة';
   static const String subtitle = 'لوحة التحكم التنفيذية';
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.2.0';
   static const String adminPin = '11223366';
   static const String telegramUrl = 'https://t.me/librarynurs';
   static const String telegramHandle = '@librarynurs';

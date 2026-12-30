@@ -4,6 +4,8 @@ import '../../models/admin_theme.dart';
 import '../../services/admin_store.dart';
 import '../extra_admin_screens.dart';
 import '../legacy_complete_screens.dart';
+import '../grades_pastpapers_admin_screens.dart';
+import '../exam_models_admin_screen.dart';
 
 class SettingsTab extends StatefulWidget {
   final AdminStore store;
@@ -78,6 +80,30 @@ class _SettingsTabState extends State<SettingsTab> {
                 title: 'إحصاءات الفروع والمتصدرين (Top 3)',
                 subtitle: 'توزّع الطلاب حسب الكلية + لوحة الشرف وأرشفة الدورة',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnalyticsLeaderboardScreen(store: widget.store))),
+              ),
+              const Divider(color: AdminColors.border, height: 14),
+              _navTile(
+                icon: Icons.assignment_turned_in_rounded,
+                color: AdminColors.gold,
+                title: 'النماذج الامتحانية (A–D × 50 سؤال)',
+                subtitle: 'رفع يدوي أو توليد تلقائي من عدة مواد مرفوعة دفعة واحدة',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExamModelsAdminScreen(store: widget.store))),
+              ),
+              const Divider(color: AdminColors.border, height: 14),
+              _navTile(
+                icon: Icons.grading_rounded,
+                color: AdminColors.emeraldGlow,
+                title: 'العلامات الامتحانية ورفع العلامات (نظري / عملي)',
+                subtitle: 'واجهة رفع علامات النظري والعملي أو ملفات PDF للطلاب',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => GradesAdminScreen(store: widget.store))),
+              ),
+              const Divider(color: AdminColors.border, height: 14),
+              _navTile(
+                icon: Icons.picture_as_pdf_rounded,
+                color: AdminColors.danger,
+                title: 'رفع أسئلة السنوات السابقة (PDF)',
+                subtitle: 'نشر ملفات الدورات الامتحانية لتظهر فوراً بمكتبتي',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PastPapersAdminScreen(store: widget.store))),
               ),
               const Divider(color: AdminColors.border, height: 14),
               _navTile(

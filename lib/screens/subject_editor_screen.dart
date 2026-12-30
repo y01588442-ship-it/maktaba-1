@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import '../models/admin_theme.dart';
 import '../services/admin_store.dart';
 
@@ -16,6 +18,8 @@ class SubjectEditorScreen extends StatefulWidget {
 class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
   bool _loading = true;
   bool _saving = false;
+  String? _generatingKey;
+  static const String _summaryWorkerUrl = 'https://maktabati-push.y01588442.workers.dev/generate-summary';
   List<Map<String, dynamic>> summaries = [];
   List<Map<String, dynamic>> scientificSummary = [];
   List<Map<String, dynamic>> qa = [];
@@ -61,6 +65,71 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
     );
   }
 
+  /// نشر التحديث الفوري لجميع الطلاب (حفظ + Delta Sync)
+  Future<void> _publishUpdate() async {
+    await _saveAll();
+    await widget.store.publishDeltaSync();
+    await widget.store.logAudit('نشر تحديث مادة', (widget.subject['name'] ?? _subjectId).toString());
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم نشر التحديث الفوري للطلاب (Delta Sync)!')),
+      );
+    }
+  }
+
+  /// توليد ملخص حقيقي عبر Cloudflare Workers AI لأي قسم ملخص
+  Future<void> _generateSectionNow(List<Map<String, dynamic>> target, int idx, String defaultTag) async {
+    final key = '${defaultTag}_$idx';
+    final subj = (widget.subject['name'] ?? 'المادة').toString();
+    final item = target[idx];
+    final title = (item['title'] ?? 'قسم ${idx + 1}').toString().trim();
+    final existingText = (item['content'] ?? item['body'] ?? '').toString().trim();
+
+    setState(() => _generatingKey = key);
+    try {
+      final res = await http
+          .post(
+            Uri.parse(_summaryWorkerUrl),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'subject': subj,
+              'title': title,
+              'tag': (item['tag'] ?? defaultTag).toString(),
+              'sourceText': existingText,
+            }),
+          )
+          .timeout(const Duration(seconds: 45));
+
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      if (res.statusCode == 200 && data is Map && data['ok'] == true && (data['summary'] ?? '').toString().trim().isNotEmpty) {
+        final generated = data['summary'].toString().trim();
+        if (!mounted) return;
+        setState(() {
+          item['title'] = title;
+          item['tag'] = (item['tag'] ?? defaultTag).toString();
+          item['body'] = generated;
+          item['content'] = generated;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم توليد ملخص «$title» عبر Cloudflare AI! اضغط «نشر التحديث» لإرساله للطلاب.')),
+        );
+      } else {
+        final err = (data is Map ? (data['error'] ?? res.statusCode) : res.statusCode).toString();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذّر التوليد من Cloudflare Worker ($err). تأكد من تحديث كود الـ Worker.')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذّر الاتصال بـ Cloudflare Worker: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _generatingKey = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -75,9 +144,9 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
             title: Text((widget.subject['name'] ?? 'محتوى المادة').toString(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
             actions: [
               TextButton.icon(
-                onPressed: _saving ? null : _saveAll,
-                icon: const Icon(Icons.cloud_upload_rounded, color: AdminColors.emeraldGlow, size: 19),
-                label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ ونشر', style: const TextStyle(color: AdminColors.emeraldGlow, fontWeight: FontWeight.w900)),
+                onPressed: _saving ? null : _publishUpdate,
+                icon: const Icon(Icons.rocket_launch_rounded, color: AdminColors.emeraldGlow, size: 19),
+                label: Text(_saving ? 'جارٍ النشر...' : 'نشر التحديث', style: const TextStyle(color: AdminColors.emeraldGlow, fontWeight: FontWeight.w900)),
               ),
             ],
             bottom: const TabBar(
@@ -171,7 +240,29 @@ class _SubjectEditorScreenState extends State<SubjectEditorScreen> {
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.delete_outline_rounded, color: AdminColors.danger), onPressed: () => setState(() => target.removeAt(i))),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'توليد بالذكاء الاصطناعي (Cloudflare AI)',
+                        onPressed: _generatingKey == '${defaultTag}_$i'
+                            ? null
+                            : () => _generateSectionNow(target, i, defaultTag),
+                        icon: _generatingKey == '${defaultTag}_$i'
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AdminColors.emeraldGlow),
+                              )
+                            : const Icon(Icons.auto_awesome_rounded, color: AdminColors.emeraldGlow, size: 22),
+                      ),
+                      IconButton(
+                        tooltip: 'حذف القسم',
+                        icon: const Icon(Icons.delete_outline_rounded, color: AdminColors.danger, size: 20),
+                        onPressed: () => setState(() => target.removeAt(i)),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
