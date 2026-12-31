@@ -395,7 +395,37 @@ class _PastPapersAdminScreenState extends State<PastPapersAdminScreen> {
                   const SizedBox(height: 8),
                   TextField(controller: yearCtrl, style: const TextStyle(color: AdminColors.ink), decoration: const InputDecoration(labelText: 'السنة (مثال: 2025)', labelStyle: TextStyle(color: AdminColors.muted))),
                   const SizedBox(height: 8),
-                  TextField(controller: pdfCtrl, style: const TextStyle(color: AdminColors.ink), decoration: const InputDecoration(labelText: 'رابط ملف PDF (Drive مباشر / رابط خارجي)', labelStyle: TextStyle(color: AdminColors.muted))),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: pdfCtrl,
+                          style: const TextStyle(color: AdminColors.ink, fontSize: 12),
+                          decoration: const InputDecoration(
+                            labelText: 'رابط ملف PDF',
+                            labelStyle: TextStyle(color: AdminColors.muted, fontSize: 11.5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AdminColors.emeraldGlow,
+                          foregroundColor: AdminColors.bgDeep,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.upload_file_rounded, size: 16),
+                        label: const Text('رفع PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                        onPressed: () async {
+                          final url = await PdfUploadHelper.pickAndUpload(ctx, folder: 'past_papers');
+                          if (url != null) {
+                            setM(() => pdfCtrl.text = url);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: AdminColors.gold, foregroundColor: AdminColors.bgDeep, padding: const EdgeInsets.symmetric(vertical: 12)),
