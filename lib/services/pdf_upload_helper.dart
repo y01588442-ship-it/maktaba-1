@@ -68,7 +68,7 @@ class PdfUploadHelper {
             Uri.parse(uploadEndpoint),
             headers: {
               'Content-Type': 'application/pdf',
-              'X-Filename': file.name,
+              'X-Filename': Uri.encodeComponent(file.name),
               'X-Folder': folder,
             },
             body: bytes,

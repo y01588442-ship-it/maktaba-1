@@ -3,6 +3,7 @@ import '../../models/admin_theme.dart';
 import '../../services/admin_store.dart';
 import '../../services/pdf_upload_helper.dart';
 import '../subject_editor_screen.dart';
+import '../summaries_admin_screen.dart';
 
 class SubjectsTab extends StatefulWidget {
   final AdminStore store;
@@ -231,6 +232,21 @@ class _SubjectsTabState extends State<SubjectsTab> {
           icon: const Icon(Icons.add_rounded),
           label: const Text('إضافة مادة دراسية جديدة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
           onPressed: () => _openSubjectDialog(),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AdminColors.emeraldGlow,
+            side: const BorderSide(color: AdminColors.emeraldGlow),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          icon: const Icon(Icons.auto_awesome_rounded, size: 19),
+          label: const Text('واجهة الملخصات والذكاء الاصطناعي (AI)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => SummariesAdminScreen(store: widget.store)),
+          ),
         ),
         const SizedBox(height: 10),
         SingleChildScrollView(

@@ -6,6 +6,7 @@ import '../extra_admin_screens.dart';
 import '../legacy_complete_screens.dart';
 import '../grades_pastpapers_admin_screens.dart';
 import '../exam_models_admin_screen.dart';
+import '../summaries_admin_screen.dart';
 
 class SettingsTab extends StatefulWidget {
   final AdminStore store;
@@ -80,6 +81,14 @@ class _SettingsTabState extends State<SettingsTab> {
                 title: 'إحصاءات الفروع والمتصدرين (Top 3)',
                 subtitle: 'توزّع الطلاب حسب الكلية + لوحة الشرف وأرشفة الدورة',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnalyticsLeaderboardScreen(store: widget.store))),
+              ),
+              const Divider(color: AdminColors.border, height: 14),
+              _navTile(
+                icon: Icons.auto_awesome_rounded,
+                color: AdminColors.emeraldGlow,
+                title: 'واجهة الملخصات والذكاء الاصطناعي (AI)',
+                subtitle: 'عرض كل الملخصات عبر جميع المواد مع زر التوليد بالذكاء الاصطناعي',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SummariesAdminScreen(store: widget.store))),
               ),
               const Divider(color: AdminColors.border, height: 14),
               _navTile(
